@@ -1,0 +1,182 @@
+add_book plus.circle
+edit_input pencil.line text.document.badge.plus square.and.pencil
+convert arrow.triangle.2.circlepath
+view book
+lt books.vertical
+donate heart
+news newspaper
+store bag
+save square.and.arrow.down
+connect_share square.and.arrow.up
+connect_share_on square.and.arrow.up.fill #blue
+remove_books trash
+edit_book square.and.pencil
+sync ipad.and.arrow.forward iphone.and.arrow.forward arrow.right.circle
+folder_saved_search folder.badge.magnifyingglass folder
+config gearshape
+help questionmark.circle
+jobs clock.arrow.circlepath
+layout rectangle.split.3x1
+tags tag
+user_profile person
+publisher building.2
+series books.vertical
+books_in_series books.vertical.fill
+rating star
+identifiers barcode
+languages globe
+library building.columns
+generic-library building.columns
+vl square.stack.3d.up
+tb_folder folder
+book book.closed
+bookshelf books.vertical
+bookmarks bookmark
+catalog list.bullet.rectangle
+chapters list.number
+dictionary character.book.closed book.closed
+toc list.bullet
+search magnifyingglass
+search_add_saved plus
+search_copy_saved square.on.square
+search_delete_saved minus
+fts text.magnifyingglass doc.text.magnifyingglass
+quickview eye
+sort arrow.up.arrow.down
+filter line.3.horizontal.decrease.circle
+cover_flow rectangle.stack
+grid square.grid.2x2
+column rectangle.split.3x1
+reader ipad
+viewer book
+reference bookmark
+reports chart.bar
+page doc
+metadata info.circle
+notes note.text
+marked flag.fill #blue
+highlight highlighter
+highlight_only_on highlighter #blue
+highlight_only_off highlighter
+network-server server.rack
+context_menu contextualmenu list.bullet
+lookfeel paintpalette
+keyboard-prefs keyboard
+scheduler calendar.badge.clock
+plugins puzzlepiece.extension puzzlepiece
+plugboard cable.connector
+tweak slider.horizontal.3
+tweaks slider.vertical.3
+template_funcs function
+wizard wand.and.stars
+ai sparkles
+debug ladybug
+modified pencil
+exec play.circle
+restart restart.circle arrow.clockwise.circle
+gear gear
+polish sparkles
+random shuffle
+similar square.on.square
+download-metadata icloud.and.arrow.down arrow.down.circle
+document_open folder
+document-import doc.badge.arrow.up doc
+document-new doc.badge.plus
+document-split rectangle.split.1x2
+document-encrypt lock.doc
+copy-to-library books.vertical.fill
+merge_books square.stack
+merge arrow.triangle.merge arrow.merge
+split arrow.triangle.branch arrow.branch
+unpack-book shippingbox
+print printer
+view-refresh arrow.clockwise
+view-image photo
+send paperplane
+mail envelope
+external-link arrow.up.right.square
+insert-link link
+trash trash
+trim crop
+rotate-right rotate.right
+resize arrow.up.left.and.arrow.down.right
+compress-image photo
+icon_choose photo.on.rectangle
+width arrow.left.and.right
+auto-reload arrow.clockwise.circle
+auto-scroll arrow.down.to.line
+auto_author_sort person.2
+eject eject
+back chevron.left
+forward chevron.right
+next chevron.right
+previous chevron.left
+arrow-down arrow.down
+arrow-up arrow.up
+sync-right arrow.right
+swap arrow.left.arrow.right
+close xmark
+clear_left delete.left
+window-close xmark.circle
+h-ellipsis ellipsis
+v-ellipsis ellipsis.vertical line.3.horizontal
+plus plus
+minus minus
+plusplus plus.circle.fill
+minusminus minus.circle.fill
+list_remove minus.circle
+edit-clear xmark.circle
+edit-copy doc.on.doc
+edit-cut scissors
+edit-paste doc.on.clipboard
+edit-redo arrow.uturn.forward
+edit-undo arrow.uturn.backward
+edit-select-all selection.pin.in.out selection.pin.in.out.circle rectangle.dashed
+dialog_information info.circle #blue
+dialog_question questionmark.circle
+dialog_warning exclamationmark.triangle.fill #yellow
+dialog_error xmark.octagon.fill #red
+ok checkmark.circle #green
+drm-locked lock
+drm-unlocked lock.open
+accessibility accessibility
+bullhorn megaphone
+diff rectangle.split.2x1
+code chevron.left.forwardslash.chevron.right
+font textformat
+font_size_larger textformat.size.larger plus.magnifyingglass
+font_size_smaller textformat.size.smaller minus.magnifyingglass
+format-text-bold bold
+format-text-italic italic
+format-text-underline underline
+format-text-strikethrough strikethrough
+format-text-subscript textformat.subscript
+format-text-superscript textformat.superscript
+format-text-color a.square
+format-text-heading textformat.size
+format-text-hr minus
+format-fill-color paintbrush
+format-indent-less decrease.indent
+format-indent-more increase.indent
+format-justify-center text.aligncenter
+format-justify-fill text.justify
+format-justify-left text.alignleft
+format-justify-right text.alignright
+format-list-ordered list.number
+format-list-unordered list.bullet
+character-set character
+embed-fonts textformat
+subset-fonts textformat.size
+grammar-check text.badge.checkmark checkmark
+spell-check textformat.abc checkmark
+smarten-punctuation quote.opening
+beautify wand.and.stars
+snippets curlybraces
+html-fix wrench.and.screwdriver
+sd sdcard
+devices/folder folder
+devices/ipad ipad
+devices/tablet ipad.landscape
+devices/kindle book.closed
+mimetypes/dir folder
+mimetypes/computer desktopcomputer

@@ -1,0 +1,11 @@
+tags tag #blue
+systems cpu #blue
+data chart.bar.xaxis #blue
+design paintpalette #blue
+humanities building.columns #blue
+infra externaldrive.connected.to.line.below server.rack #blue
+personal heart #blue
+professional briefcase #blue
+programming chevron.left.forwardslash.chevron.right #blue
+publication doc.on.doc #blue
+engineering square.3.layers.3d #blue
