@@ -9,7 +9,14 @@ export DEMO_LIB="$sandbox/Example Library"
 mkdir "$CALIBRE_CONFIG_DIRECTORY" "$DEMO_LIB"
 "$bin/calibredb" add --with-library "$DEMO_LIB" --empty --title Example --tags 'ruby,design,ExampleOnly'
 check() {
-  "$bin/calibre-debug" -e tests/check.py -- "$1"
+  # Calibre runs optimized Python, which otherwise strips every assert.
+  "$bin/calibre-debug" -c '
+import sys
+from pathlib import Path
+sys.argv = sys.argv[1:]
+script = Path(sys.argv[0])
+exec(compile(script.read_bytes(), str(script), "exec", optimize=0))
+' -- tests/check.py "$1"
 }
 check seed
 ./install.sh --library "$DEMO_LIB"

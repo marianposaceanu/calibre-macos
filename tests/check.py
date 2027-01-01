@@ -55,7 +55,7 @@ if mode == "installed":
     app = Application([])
     assert icon_resource_manager.user_theme_title == "Mac Symbols"
     for line in Path("theme/symbols.txt").read_text().splitlines():
-        name = line.split()[0]
+        name = line.split()[0].replace('/', '__')
         for appearance in ("light", "dark"):
             path = f":/icons/calibre-user-any-{appearance}/images/{name}.png"
             assert QResource(path).isValid(), path
