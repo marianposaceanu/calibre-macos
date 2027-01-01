@@ -52,4 +52,39 @@ Browse covers, search, import books, edit metadata and convert formats. Double-c
 
 Quit Calibre and its standalone content server before changing the library in Folio. Use Calibre for device sync and GUI plugins.
 
+### How Folio works with Calibre
+
+Folio keeps a snapshot of your library in memory. Searching and sorting happen in the app. Opening a book sends its file straight to the default macOS viewer.
+
+```text
++-----------------------------+            +---------------------------+
+|          Folio.app          |    Open    |    macOS default viewer   |
+|       SwiftUI + AppKit      |----------->| PDF, EPUB or other format |
+|                             |            +---------------------------+
+|   Search, sort and filter   |
+|          in memory          |
++-----------------------------+
+        |             ^
+   JSON request   JSON snapshot
+        |             |
+        v             |
++-----------------------------+            +---------------------------+
+|        calibre-debug        |   Input    |       ebook-convert       |
+|        runs bridge.py       |----------->|                           |
+|                             |<-----------|    Creates a new format   |
+|     Calibre library API     |   Output   +---------------------------+
++-----------------------------+
+        |             ^
+   Write edits    Read catalog
+        v             |
++-----------------------------+
+|     Your Calibre library    |
+|  metadata.db, books, covers |
++-----------------------------+
+```
+
+When you refresh the library or make a change, [Folio](folio/Sources/Library.swift) starts `calibre-debug` to run its [Python bridge](folio/Resources/bridge.py). The two processes exchange JSON through local pipes. The bridge opens the library read-only for a refresh and acquires Calibre’s database lock before writing.
+
+For example, when you rename a tag, the bridge updates the books and their tag groups through Calibre’s API. It returns a fresh snapshot so the sidebar and book list reflect the change.
+
 [Folio guide · Shortcuts, library operations, updates and removal](folio/README.md)
