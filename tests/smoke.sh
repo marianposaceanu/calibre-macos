@@ -22,7 +22,7 @@ check() {
   run_test tests/check.py "$1"
 }
 check seed
-./install.sh --library "$DEMO_LIB"
+./install.sh --plugin --library "$DEMO_LIB"
 check installed
 run_test tests/native_toolbar.py
 first=$(cat "$CALIBRE_CONFIG_DIRECTORY/last-test-backup")
@@ -30,7 +30,7 @@ first=$(cat "$CALIBRE_CONFIG_DIRECTORY/last-test-backup")
 check installed
 ./install.sh --restore "$(cat "$CALIBRE_CONFIG_DIRECTORY/last-test-backup")"
 check installed
-./install.sh --restore "$first"
+./install.sh --plugin --restore "$first"
 check restored
 ./install.sh
 check ui

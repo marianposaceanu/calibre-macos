@@ -6,18 +6,28 @@ cd "$(dirname "$0")"
 
 usage() {
   cat <<'HELP'
-Usage: ./install.sh [--with-groups | --library PATH | --restore BACKUP]
-  No arguments     Apply the Mac appearance and compact controls.
+Usage: ./install.sh --folio
+       ./install.sh [--plugin] [--with-groups | --library PATH | --restore BACKUP]
+  --folio          Build and install the native app in ~/Applications.
+  --plugin         Apply the Mac appearance and compact controls (default).
   --with-groups    Also group existing tags in the current library.
   --library PATH   Do the same for the library folder at PATH.
   --restore BACKUP Restore a previous installation from its backup folder.
-Quit Calibre and its standalone content server before running.
+Quit Calibre and its server for plugin changes. Quit Folio before updating it.
 HELP
 }
 
+if [[ ${1:-} == --plugin ]]; then
+  shift
+  case "${1:-}" in
+    ""|--with-groups|--library|--restore) ;;
+    *) usage >&2; exit 2 ;;
+  esac
+fi
+
 case "${1:-}" in
   "") [[ $# == 0 ]] || exit 2 ;;
-  --with-groups) [[ $# == 1 ]] || { usage; exit 2; } ;;
+  --folio|--with-groups) [[ $# == 1 ]] || { usage; exit 2; } ;;
   --library|--restore) [[ $# == 2 && -n "${2:-}" ]] || { usage; exit 2; } ;;
   -h|--help) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
@@ -26,6 +36,9 @@ CALIBRE_BIN="${CALIBRE_APP:-/Applications/calibre.app}/Contents/MacOS"
 if [[ $(uname -s) != Darwin || ! -x "$CALIBRE_BIN/calibre-debug" ]]; then
   echo 'Install Calibre for macOS or set CALIBRE_APP to its .app path.' >&2
   exit 1
+fi
+if [[ ${1:-} == --folio ]]; then
+  exec ./folio/scripts/install.sh
 fi
 if pgrep -ix 'calibre|calibre-server|calibre-debug' >/dev/null; then
   echo 'Quit Calibre and its standalone server, then run this command again.' >&2
