@@ -32,7 +32,7 @@ QToolButton::menu-indicator {
 class CompactAction(InterfaceAction):
     name = 'Compact Library Controls'
     action_spec = ('Toggle compact library controls', 'layout.png',
-                   'Show or hide extra search controls and status text', 'Ctrl+Alt+Shift+K')
+                   'Show or hide extra search controls and the status bar', 'Ctrl+Alt+Shift+K')
     dont_add_to = frozenset(('toolbar', 'toolbar-device', 'context-menu', 'menubar', 'menubar-device'))
 
     def genesis(self):
@@ -51,7 +51,7 @@ class CompactAction(InterfaceAction):
         self.placeholder = self.edit.placeholderText()
         self.buttons = [(w, w.toolButtonStyle(), w.autoRaise()) for w in
                         (g.virtual_library, getattr(g, 'sort_button', None)) if w is not None]
-        self.controls = [g.status_bar.defmsg, bar.search_button]
+        self.controls = [g.status_bar, bar.search_button]
         extra = g.bars_manager.search_tool_bar
         saved = g.iactions.get('Saved searches')
         if saved is not None:
@@ -62,8 +62,7 @@ class CompactAction(InterfaceAction):
         targets = [w for w, _, _ in self.buttons] + [
             getattr(sidebar, key, None)
             for key in ('alter_tb', 'toggle_search_button', 'search_button')
-        ] + [getattr(g, 'layout_button', None), getattr(g, 'group_by_button', None),
-             getattr(g, 'clear_vl', None)]
+        ] + [getattr(g, 'group_by_button', None), getattr(g, 'clear_vl', None)]
         self.flat_buttons = [(w, w.styleSheet()) for w in targets if isinstance(w, QToolButton)]
         self.toggle()
 

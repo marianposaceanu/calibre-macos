@@ -30,7 +30,7 @@ For a nonstandard app location, set `CALIBRE_APP` to the full path of `calibre.a
 
 ## What changes
 
-- **Toolbar and search** — Small icon-only controls, flat buttons, and a single search field. Press Return to search. **⌘⌥⇧K** toggles the full search buttons and status text for the current session. Layout and Jobs remain accessible.
+- **Toolbar and search** — Small icon-only controls, flat buttons, and a single search field. Press Return to search. Compact mode hides the entire status bar. Press **⌘⌥⇧K** to bring back Layout, Jobs, status messages and the full search controls. Press it again to return to compact mode.
 - **Library** — System font and colors, light and dark grid backgrounds, subtle cover shadows and a wide layout with the sidebar on the left. The column count adjusts with window size. Toolbar action order stays intact.
 - **Sidebar** — Eleven accent-colored symbols for Tags and the ten optional categories. The installer renders these using the current Mac accent color. Rerun it to refresh the accent.
 - **Optional groups** — Matching existing tags appear in expandable User Categories. The flat Tags list remains visible without alphabetical buckets. The preset hides the other built-in sidebar categories, including Authors and Formats. You can show them again from the Tag Browser.
