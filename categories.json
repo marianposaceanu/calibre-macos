@@ -1,0 +1,42 @@
+{
+  "Programming": {
+    "icon": "programming",
+    "tags": "Angular clojure concurrency elixir erlang functional-programming haskell hotwire iOS java javascript jruby metaprogramming mobile otp phoenix programming programming-languages python rails rails-refactoring ruby scala spring vim web-development"
+  },
+  "Software Engineering": {
+    "icon": "engineering",
+    "tags": "algorithms api best-practices concurrency data-structures design-patterns distributed-systems domain-driven-design microservices object-oriented-design performance rails-refactoring refactoring reliability rest security software-architecture software-engineering tdd testing"
+  },
+  "Infrastructure": {
+    "icon": "infra",
+    "tags": "databases devops distributed-systems linux microservices networking postgres reliability terminal"
+  },
+  "Data & AI": {
+    "icon": "data",
+    "tags": "ai data-analysis data-processing databases machine-learning mathematics search sql statistics text-processing"
+  },
+  "Design": {
+    "icon": "design",
+    "tags": "alistapart css design typography ui web-design"
+  },
+  "Humanities": {
+    "icon": "humanities",
+    "tags": "Christianity english ethics existentialism fiction literature philosophy psychology public-policy romania"
+  },
+  "Professional Development": {
+    "icon": "professional",
+    "tags": "agile business careers productivity project-management seo"
+  },
+  "Publication Type": {
+    "icon": "publication",
+    "tags": "essays exercises guide magazine paper reference"
+  },
+  "Computer Systems": {
+    "icon": "systems",
+    "tags": "compilers computer-architecture computing-history hardware jit jvm linux macOS memory operating-systems"
+  },
+  "Personal Interests": {
+    "icon": "personal",
+    "tags": "audio games health self-help"
+  }
+}

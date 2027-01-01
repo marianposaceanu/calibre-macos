@@ -1,0 +1,43 @@
+{
+  "ui_style": "system",
+  "color_palette": "system",
+  "font": null,
+  "toolbar_icon_size": "small",
+  "toolbar_text": "never",
+  "cover_grid_width": 0,
+  "cover_grid_height": 0,
+  "cover_grid_show_title": false,
+  "cover_grid_book_look": true,
+  "cover_grid_book_look_shadow": 15,
+  "cover_grid_spacing": 0.04,
+  "cover_grid_background": {
+    "dark": [29, 29, 31],
+    "light": [245, 245, 247],
+    "dark_texture": null,
+    "light_texture": null,
+    "migrated": true
+  },
+  "grid view visible": true,
+  "bookshelf view visible": false,
+  "quickview visible": false,
+  "search bar visible": true,
+  "tag browser search box visible": false,
+  "tag_browser_show_category_icons": true,
+  "tag_browser_show_counts": true,
+  "main_window_central_widget_state": {
+    "layout": "wide",
+    "wide_desires": {
+      "book_details_width": 0.104,
+      "cover_browser_height": 0.392,
+      "quick_view_height": 0.202,
+      "tag_browser_width": 0.172
+    },
+    "wide_visibility": {
+      "book_details": false,
+      "book_list": true,
+      "cover_browser": false,
+      "quick_view": false,
+      "tag_browser": true
+    }
+  }
+}
