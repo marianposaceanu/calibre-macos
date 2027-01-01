@@ -111,6 +111,7 @@ back chevron.left
 forward chevron.right
 next chevron.right
 previous chevron.left
+mac-chevron chevron.down
 arrow-down arrow.down
 arrow-up arrow.up
 sync-right arrow.right

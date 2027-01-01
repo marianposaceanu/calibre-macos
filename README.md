@@ -2,7 +2,7 @@
 
 *A compact toolbar, a wider cover grid and optional tag groups for your library.*
 
-The preset uses your Mac’s system font, colors and accent. It builds **182 light and dark icon pairs** locally and keeps your toolbar actions in their existing order.
+The preset uses your Mac’s system font, colors and accent. It builds **183 light and dark icon pairs** locally and keeps your toolbar actions in their existing order.
 
 > **Press ⌘⌥⇧K** to show the window title, status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
 
@@ -49,7 +49,7 @@ The [Compact Library Controls plugin](plugin/action.py) hides the entire status 
 
 Compact mode hides **Donate**, **Fetch News** and **Get Books** from the main toolbar. Press **⌘⌥⇧K** to restore your original toolbar. The macOS menu bar stays unchanged.
 
-The toolbar uses small icons and flat buttons. The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
+The toolbar uses small icons and flat buttons. Split buttons and menus share a centered chevron. Click the icon for the default action or its chevron for more options. The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
 
 ### Optional tag groups
 

@@ -1,8 +1,7 @@
 from calibre.gui2.actions import InterfaceAction
-from qt.core import QLineEdit, QTimer, Qt, QToolButton
+from qt.core import QApplication, QLineEdit, QResource, QTimer, Qt, QToolButton
 
-# Keep the system palette and the normal Qt menu indicators. Scope these
-# rules to the main window buttons, leaving their popup menus untouched.
+# Scope button styling to the library window, leaving popup menus untouched.
 FLAT = """
 QToolButton {
     background-color: transparent;
@@ -18,16 +17,28 @@ QToolButton:enabled:pressed, QToolButton:enabled:open {
 QToolButton:focus { border-color: palette(highlight); }
 """
 
+# A split button paints menu-arrow, an instant popup paints menu-indicator.
+# Keep the entire right edge clickable even with a small chevron.
 MENU = """
-QToolButton { padding-right: 10px; }
-QToolButton::menu-indicator {
+QToolButton { padding-right: 16px; }
+QToolButton::menu-button { width: 16px; border: none; }
+QToolButton::menu-arrow, QToolButton::menu-indicator {
     subcontrol-origin: padding;
     subcontrol-position: center right;
-    width: 8px;
-    height: 8px;
-    right: 2px;
+    width: 9px;
+    height: 9px;
+    right: 4px;
+    CHEVRON
 }
 """
+
+
+def menu_style():
+    mode = 'dark' if QApplication.instance().is_dark_theme else 'light'
+    icon = f':/icons/calibre-user-any-{mode}/images/mac-chevron.png'
+    image = f'image: url({icon});' if QResource(icon).isValid() else ''
+    return MENU.replace('CHEVRON', image)
+
 
 def hide_window_title(widget, hidden):
     # On macOS Qt's winId is an NSView. Hide only the visible NSWindow title,
@@ -97,6 +108,7 @@ class CompactAction(InterfaceAction):
             for key in ('alter_tb', 'toggle_search_button', 'search_button')
         ] + [getattr(g, 'group_by_button', None), getattr(g, 'clear_vl', None)]
         self.flat_buttons = [(w, w.styleSheet()) for w in targets if isinstance(w, QToolButton)]
+        self.toolbar_styles = {bar: bar.styleSheet() for bar in g.bars_manager.main_bars}
         self.toggle()
 
     def update_toolbars(self):
@@ -107,6 +119,14 @@ class CompactAction(InterfaceAction):
             if HIDDEN_ACTIONS.intersection(actions):
                 bar.init_bar(compact_layout(actions) if self.compact else actions)
                 bar.update_lm_actions()
+            original = self.toolbar_styles[bar]
+            if self.compact:
+                for action in bar.actions():
+                    button = bar.widgetForAction(action)
+                    if isinstance(button, QToolButton):
+                        button.setProperty('hasDropdown', action.menu() is not None)
+                original += FLAT + menu_style().replace('QToolButton', 'QToolButton[hasDropdown="true"]')
+            bar.setStyleSheet(original)
 
     def toggle(self, checked=False):
         if not hasattr(self, 'controls'):
@@ -124,7 +144,7 @@ class CompactAction(InterfaceAction):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if self.compact else style)
             button.setAutoRaise(self.compact or raised)
         for w, original in self.flat_buttons:
-            extra = MENU if w.menu() is not None else ""
+            extra = menu_style() if w.menu() is not None else ""
             w.setStyleSheet(original + FLAT + extra if self.compact else original)
         for w in self.controls:
             w.setVisible(not self.compact)
