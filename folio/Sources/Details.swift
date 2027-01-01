@@ -59,6 +59,7 @@ struct Inspector: View {
             } label: {
               Label(tag, systemImage: "tag").foregroundStyle(Color.accentColor)
             }.buttonStyle(.plain)
+              .contextMenu { TagActions(tag: tag) }
           }
         }
         if !description.isEmpty {
@@ -75,6 +76,44 @@ struct Inspector: View {
         Text(value).textSelection(.enabled)
       }
     }
+  }
+}
+
+struct RenameTag: View {
+  @EnvironmentObject var model: Library
+  @Environment(\.dismiss) private var dismiss
+  @ViewState private var name: String
+  @FocusState private var focused: Bool
+  let tag: String
+
+  init(tag: String) {
+    self.tag = tag
+    _name = ViewState(initialValue: tag)
+  }
+
+  var body: some View {
+    let count = model.counts[tag] ?? 0
+    let new = name.trimmed
+    let conflict = model.tags.contains { $0 != tag && $0.caseInsensitiveCompare(new) == .orderedSame }
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Rename Tag").font(.title2.bold())
+      Text("This changes “\(tag)” on \(count == 1 ? "1 book" : "\(count) books") and in every group that uses it.")
+        .fixedSize(horizontal: false, vertical: true)
+      TextField("Tag name", text: $name).textFieldStyle(.roundedBorder).focused($focused)
+      if conflict || new.contains(",") {
+        Text(conflict ? "That tag already exists." : "Tag names can’t contain commas.")
+          .font(.callout).foregroundStyle(.red)
+      }
+      HStack {
+        Spacer()
+        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Rename") {
+          dismiss()
+          model.renameTag(tag, to: new)
+        }.keyboardShortcut(.defaultAction)
+          .disabled(new.isEmpty || new == tag || new.contains(",") || conflict || count == 0 || model.working)
+      }
+    }.padding(24).frame(width: 420).onAppear { focused = true }
   }
 }
 

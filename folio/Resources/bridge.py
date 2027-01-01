@@ -52,6 +52,39 @@ def snapshot(api, root):
                 books=[book(api, root, i) for i in api.all_book_ids()])
 
 
+def rename_tag(api, data):
+    old, new = data['old'], data['new'].strip()
+    if not new or new == old or ',' in new or not new.isprintable():
+        raise ValueError('Enter a different tag name without commas or control characters.')
+    item = api.get_item_id('tags', old, case_sensitive=True)
+    if item is None:
+        raise ValueError('This tag changed. Refresh the library before renaming it.')
+    books = api.books_for_field('tags', item)
+    if not books or {api.field_for('uuid', i) for i in books} != set(data['bookUUIDs']):
+        raise ValueError('The books with this tag changed. Refresh before renaming it.')
+    if api.get_item_id('tags', new) not in (None, item):
+        raise ValueError('That tag already exists. Choose a different name.')
+
+    # Calibre stores User Category entries by name, independently of tag IDs.
+    groups = api.pref('user_categories', {})
+    updated = {}
+    for group, entries in groups.items():
+        rows = []
+        included = False
+        for entry in entries:
+            if entry[1] == 'tags' and (entry[0] == new or api.get_item_id('tags', entry[0]) == item):
+                if included:
+                    continue
+                entry = [new, *entry[1:]]
+                included = True
+            rows.append(entry)
+        updated[group] = rows
+    changed, _ = api.rename_items('tags', {item: new})
+    if updated != groups:
+        api.set_pref('user_categories', updated)
+    return changed
+
+
 def edit(api, i, data):
     from calibre.utils.img import image_from_data, image_to_data
 
@@ -147,7 +180,9 @@ def handle(req):
         if req.get('libraryID') != api.library_id:
             raise ValueError('This library changed. Refresh before editing.')
         message = None
-        if op == 'add':
+        if op == 'renameTag':
+            changed = rename_tag(api, req)
+        elif op == 'add':
             changed, message = add(api, req['paths'])
         elif op == 'restore':
             api.move_book_from_trash(req['id'])
@@ -165,7 +200,7 @@ def handle(req):
             else:
                 raise ValueError('Unknown command')
         if op != 'trash':
-            api.dump_metadata(changed if op == 'add' else [req['id']])
+            api.dump_metadata(changed if op in ('add', 'renameTag') else [req['id']])
         return dict(snapshot(api, root), message=message)
     finally:
         library.close()

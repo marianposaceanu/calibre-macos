@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as work:
     profile = Path(work) / 'Profile'
     profile.mkdir()
     os.environ['CALIBRE_CONFIG_DIRECTORY'] = str(profile)
-    subprocess.run([bin_dir / 'calibredb', 'add', '--with-library', library, '--empty', '--title', 'Empty'], check=True)
+    subprocess.run([bin_dir / 'calibredb', 'add', '--with-library', library, '--empty', '--title', 'Empty', '--tags', 'fiction,other'], check=True)
     library_id = ''
     first = call('list')
     library_id = first['libraryID']
@@ -51,6 +51,28 @@ with tempfile.TemporaryDirectory() as work:
     assert set(book['files']) == {'TXT'}
     assert book['isbn'] == '1234567890' and book['index'] == 2
     assert book['publisher'] == 'Example' and book['series'] == 'Volumes'
+    subprocess.run([bin_dir / 'calibre-debug', '-c', """
+from calibre.library import db
+import sys
+library = db(sys.argv[-1])
+library.new_api.set_pref('user_categories', {
+    'A': [['fiction', 'tags', 0], ['fiction', 'publisher', 0], ['other', 'tags', 0]],
+    'B': [['fiction', 'tags', 0]]})
+library.close()
+""", '--', library], check=True)
+    uuids = [b['uuid'] for b in changed['books']]
+    for name in ('', 'one,two', 'OTHER', 'fiction'):
+        call('renameTag', failure=True, old='fiction', new=name, bookUUIDs=uuids)
+    call('renameTag', failure=True, old='fiction', new='Stories', bookUUIDs=uuids[:1])
+    renamed = call('renameTag', old='fiction', new=' Fiction ', bookUUIDs=uuids)
+    assert all('Fiction' in b['tags'] for b in renamed['books'])
+    call('renameTag', old='Fiction', new='Stories', bookUUIDs=uuids)
+    call('renameTag', failure=True, old='Fiction', new='Old', bookUUIDs=uuids)
+    saved = call('list')
+    assert saved['groups'] == {'A': ['Stories', 'other'], 'B': ['Stories']}, saved['groups']
+    assert sorted(b['tags'] for b in saved['books']) == [['Stories'], ['other', 'Stories']]
+    book = next(b for b in saved['books'] if b['files'])
+    print('Library-wide tag rename, groups, case changes, collisions and stale tags passed.')
     reread = next(b for b in call('list')['books'] if b['files'])
     assert reread['uuid'] == book['uuid'] and reread['title'] == 'Test Book'
     call('trash', failure=True, **dict(ref(book), uuid='stale'))

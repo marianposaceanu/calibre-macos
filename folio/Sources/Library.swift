@@ -130,11 +130,13 @@ enum Scope: Hashable {
   }
 }
 enum Panel: Identifiable {
+  case renameTag(String)
   case edit(Book)
   case convert(Book)
   case trash
   var id: String {
     switch self {
+    case .renameTag(let tag): return "renameTag-" + tag
     case .edit: return "edit"
     case .convert: return "convert"
     case .trash: return "trash"
@@ -205,6 +207,11 @@ enum Panel: Identifiable {
     req["libraryID"] = snapshot.libraryID
     request(req, status: status)
   }
+  func renameTag(_ old: String, to new: String) {
+    guard let snapshot else { return }
+    let ids = snapshot.books.filter { $0.tags.contains(old) }.map(\.uuid)
+    change("renameTag", ["old": old, "new": new, "bookUUIDs": ids], status: "Renaming tag…")
+  }
   private func request(_ req: [String: Any], status: String) {
     guard !working else { return }
     busy = status
@@ -239,6 +246,11 @@ enum Panel: Identifiable {
           query = ""
           scope = .all
           tagQuery = ""
+        }
+        if req["op"] as? String == "renameTag", let old = req["old"] as? String,
+          let new = req["new"] as? String {
+          if scope == .tag(old) { scope = .tag(new) }
+          if !tagQuery.isEmpty && !new.localizedCaseInsensitiveContains(tagQuery) { tagQuery = "" }
         }
         sort()
         let added = data.books.first { !oldIDs.contains($0.id) }

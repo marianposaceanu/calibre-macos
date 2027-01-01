@@ -41,6 +41,7 @@ The sidebar shows a flat tag list and Calibre User Categories made from tags. Se
 
 Quit Calibre and its standalone content server before making library changes. Folio requests Calibre’s database lock for each write. Close any external book editor before modifying the same book.
 
+- Right-click a tag in the sidebar, a group or the book inspector. Choose **Rename Tag…** to review the number of books affected. **Rename** updates the tag across the library and keeps its group memberships. Existing tag names are blocked to prevent accidental merges. To change tags on just one book, use **⌘E**.
 - **⌘N** or drag files into the window to import books. Imports keep the originals and skip possible title duplicates. Review the import report.
 - **⌘E** edits title, authors, publisher, series, ISBN, tags, rating and cover. Separate authors with a spaced ampersand and tags with commas. Edits update the Calibre catalog. The pencil icon opens the external Calibre book editor for EPUB or AZW3 contents.
 - The conversion menu adds a new format through Calibre’s converter. Existing formats are preserved. **⌘S** exports a copy outside the library.

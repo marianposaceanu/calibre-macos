@@ -105,6 +105,7 @@ struct LibraryWindow: View {
     .background(Button("Find") { searching = true }.keyboardShortcut("f").hidden())
     .sheet(item: $model.panel) { panel in
       switch panel {
+      case .renameTag(let tag): RenameTag(tag: tag)
       case .edit(let book): EditBook(book: book)
       case .convert(let book): ConvertBook(book: book)
       case .trash: Trash()

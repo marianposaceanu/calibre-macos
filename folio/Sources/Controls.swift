@@ -90,7 +90,9 @@ struct Sidebar: View {
       }
       if open {
         ForEach(items, id: \.self) { tag in
-          row(tag, "", .tag(tag), model.counts[tag] ?? 0, inset: false).padding(.leading, 32)
+          row(tag, "", .tag(tag), model.counts[tag] ?? 0, inset: false)
+            .contextMenu { TagActions(tag: tag) }
+            .padding(.leading, 32)
         }
       }
     }
@@ -98,9 +100,10 @@ struct Sidebar: View {
   func row(_ label: String, _ symbol: String, _ scope: Scope, _ count: Int, inset: Bool = true)
     -> some View
   {
-    let selected = model.scope == scope && label != "Tags"
+    let isTagHeader = scope == .all && label == "Tags"
+    let selected = model.scope == scope && !isTagHeader
     return Button {
-      if label == "Tags" {
+      if isTagHeader {
         if expanded.contains(label) { expanded.remove(label) } else { expanded.insert(label) }
       } else {
         model.scope = scope
@@ -121,6 +124,20 @@ struct Sidebar: View {
         selected ? Color.accentColor.opacity(0.16) : Color.clear,
         in: RoundedRectangle(cornerRadius: 7))
     }.buttonStyle(.plain).help(label)
+  }
+}
+
+struct TagActions: View {
+  @EnvironmentObject var model: Library
+  let tag: String
+
+  var body: some View {
+    Button("Rename Tag…", systemImage: "pencil") { model.panel = .renameTag(tag) }
+      .disabled(model.working || model.counts[tag] == nil)
+    Button("Copy Tag Name", systemImage: "doc.on.doc") {
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(tag, forType: .string)
+    }
   }
 }
 
