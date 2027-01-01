@@ -1,0 +1,87 @@
+from calibre.gui2.actions import InterfaceAction
+from qt.core import QLineEdit, QTimer, Qt, QToolButton
+
+# Keep the system palette and the normal Qt menu indicators. Scope these
+# rules to the main window buttons, leaving their popup menus untouched.
+FLAT = """
+QToolButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 3px 5px;
+}
+QToolButton:enabled:hover { background-color: rgba(128, 128, 128, 32); }
+QToolButton:checked { background-color: rgba(128, 128, 128, 50); }
+QToolButton:enabled:pressed, QToolButton:enabled:open {
+    background-color: rgba(128, 128, 128, 68);
+}
+QToolButton:focus { border-color: palette(highlight); }
+"""
+
+MENU = """
+QToolButton { padding-right: 10px; }
+QToolButton::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 8px;
+    height: 8px;
+    right: 2px;
+}
+"""
+
+class CompactAction(InterfaceAction):
+    name = 'Compact Library Controls'
+    action_spec = ('Toggle compact library controls', 'layout.png',
+                   'Show or hide extra search controls and status text', 'Ctrl+Alt+Shift+K')
+    dont_add_to = frozenset(('toolbar', 'toolbar-device', 'context-menu', 'menubar', 'menubar-device'))
+
+    def genesis(self):
+        self.compact = False
+        self.qaction.triggered.connect(self.toggle)
+
+    def initialization_complete(self):
+        QTimer.singleShot(0, self.start_compact)
+
+    def start_compact(self):
+        g = self.gui
+        bar = g.search_bar
+        self.edit = g.search.lineEdit()
+        self.leading = [a for a in (g.full_text_search_action, g.advanced_search_toggle_action)
+                        if a in self.edit.actions()]
+        self.placeholder = self.edit.placeholderText()
+        self.buttons = [(w, w.toolButtonStyle(), w.autoRaise()) for w in
+                        (g.virtual_library, getattr(g, 'sort_button', None)) if w is not None]
+        self.controls = [g.status_bar.defmsg, bar.search_button]
+        extra = g.bars_manager.search_tool_bar
+        saved = g.iactions.get('Saved searches')
+        if saved is not None:
+            self.controls.extend(w for w,a in zip(extra.search_tool_bar_widgets, extra.search_tool_bar_actions)
+                                 if a is saved.qaction)
+        self.controls = [w for w in self.controls if not w.isHidden()]
+        sidebar = g.tb_widget
+        targets = [w for w, _, _ in self.buttons] + [
+            getattr(sidebar, key, None)
+            for key in ('alter_tb', 'toggle_search_button', 'search_button')
+        ] + [getattr(g, 'layout_button', None), getattr(g, 'group_by_button', None),
+             getattr(g, 'clear_vl', None)]
+        self.flat_buttons = [(w, w.styleSheet()) for w in targets if isinstance(w, QToolButton)]
+        self.toggle()
+
+    def toggle(self, checked=False):
+        if not hasattr(self, 'controls'):
+            return
+        self.compact = not self.compact
+        for action in self.leading:
+            if self.compact:
+                self.edit.removeAction(action)
+            elif action not in self.edit.actions():
+                self.edit.addAction(action, QLineEdit.ActionPosition.LeadingPosition)
+        self.edit.setPlaceholderText('Search library' if self.compact else self.placeholder)
+        for button, style, raised in self.buttons:
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if self.compact else style)
+            button.setAutoRaise(self.compact or raised)
+        for w, original in self.flat_buttons:
+            extra = MENU if w.menu() is not None else ""
+            w.setStyleSheet(original + FLAT + extra if self.compact else original)
+        for w in self.controls:
+            w.setVisible(not self.compact)
