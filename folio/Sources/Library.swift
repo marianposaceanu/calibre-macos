@@ -1,0 +1,367 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct Book: Decodable, Identifiable {
+  let id: Int
+  let uuid, title: String
+  let authors, tags: [String]
+  let publisher, series, isbn, notes, added, modified, published: String
+  let index: Double
+  let rating: Int
+  let cover: String?
+  let files: [String: String]
+  var author: String { authors.joined(separator: " & ") }
+  var year: String { Int(published.prefix(4)) ?? 0 > 1000 ? String(published.prefix(4)) : "" }
+  var formats: [String] {
+    let rank = ["EPUB", "PDF", "AZW3", "MOBI", "TXT"]
+    return files.keys.sorted {
+      (rank.firstIndex(of: $0) ?? 99, $0) < (rank.firstIndex(of: $1) ?? 99, $1)
+    }
+  }
+  var preferredOpenFormat: String? {
+    ["PDF", "EPUB"].first { files[$0] != nil } ?? formats.first
+  }
+  var reference: [String: Any] { ["id": id, "uuid": uuid, "modified": modified] }
+  var keywords: String {
+    ([title, author, publisher, series, isbn, year] + tags + formats).joined(separator: " ")
+      .normalized
+  }
+}
+
+extension String {
+  var normalized: String {
+    folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+  }
+  var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+struct TrashItem: Decodable, Identifiable {
+  let id: Int
+  let title, author: String
+}
+struct Snapshot: Decodable {
+  let path, libraryID: String
+  let books: [Book]
+  let groups: [String: [String]]
+  let trash: [TrashItem]
+  let message: String?
+}
+
+enum Bridge {
+  struct Failure: LocalizedError {
+    var errorDescription: String?
+    init(_ text: String) { errorDescription = text }
+  }
+
+  static var appPath: String {
+    ProcessInfo.processInfo.environment["CALIBRE_APP"]
+      ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "net.kovidgoyal.calibre")?.path
+      ?? "/Applications/calibre.app"
+  }
+  static func run(_ input: Data) throws -> Snapshot {
+    let program = URL(fileURLWithPath: appPath).appendingPathComponent(
+      "Contents/MacOS/calibre-debug")
+    guard FileManager.default.isExecutableFile(atPath: program.path),
+      let script = Bundle.main.path(forResource: "bridge", ofType: "py")
+    else { throw Failure("Install Calibre in Applications, then reopen Folio.") }
+    let task = Process()
+    let stdin = Pipe()
+    let stdout = Pipe()
+    task.executableURL = program
+    task.arguments = ["-e", script]
+    task.standardInput = stdin
+    task.standardOutput = stdout
+    task.standardError = stdout
+    try task.run()
+    let writer = stdin.fileHandleForWriting
+    DispatchQueue.global().async {
+      try? writer.write(contentsOf: input)
+      try? writer.close()
+    }
+    let output = stdout.fileHandleForReading.readDataToEndOfFile()
+    task.waitUntilExit()
+    guard task.terminationStatus == 0,
+      let marker = output.range(of: Data("\nFOLIO:".utf8), options: .backwards)
+    else {
+      throw Failure(
+        "Calibre could not finish this request. "
+          + String(decoding: output.suffix(450), as: UTF8.self))
+    }
+    let bytes = output[marker.upperBound...].prefix(while: { $0 != 10 })
+    if let problem = try? JSONDecoder().decode([String: String].self, from: bytes)["error"] {
+      throw Failure(problem)
+    }
+    return try JSONDecoder().decode(Snapshot.self, from: bytes)
+  }
+}
+
+enum Sort: String, CaseIterable {
+  case modified = "Last modified"
+  case added = "Date added"
+  case title = "Title"
+  case author = "Author"
+  case year = "Publication date"
+  case rating = "Rating"
+  func earlier(_ a: Book, _ b: Book) -> Bool {
+    switch self {
+    case .modified:
+      return (a.modified, a.published, a.added, a.id) > (b.modified, b.published, b.added, b.id)
+    case .added: return (a.added, a.id) > (b.added, b.id)
+    case .title: return a.title.localizedStandardCompare(b.title) == .orderedAscending
+    case .author: return a.author.localizedStandardCompare(b.author) == .orderedAscending
+    case .year: return (a.published, a.id) > (b.published, b.id)
+    case .rating: return (a.rating, a.id) > (b.rating, b.id)
+    }
+  }
+}
+enum Scope: Hashable {
+  case all
+  case tag(String)
+  case group(String)
+  case format(String)
+  case duplicates, missingCover
+  var name: String {
+    switch self {
+    case .all: return "All Books"
+    case .tag(let s), .group(let s), .format(let s): return s
+    case .duplicates: return "Possible Duplicates"
+    case .missingCover: return "Missing Covers"
+    }
+  }
+}
+enum Panel: Identifiable {
+  case edit(Book)
+  case convert(Book)
+  case trash
+  var id: String {
+    switch self {
+    case .edit: return "edit"
+    case .convert: return "convert"
+    case .trash: return "trash"
+    }
+  }
+}
+
+@MainActor final class Library: ObservableObject {
+  @Published var snapshot: Snapshot?
+  @Published var visible = [Book]()
+  @Published var selected: Int? {
+    didSet {
+      if let selected { UserDefaults.standard.set(selected, forKey: "selected") }
+    }
+  }
+  @Published var query = "" { didSet { filter() } }
+  @Published var scope = Scope.all { didSet { filter() } }
+  @Published var sorting =
+    Sort(rawValue: UserDefaults.standard.string(forKey: "sort") ?? "") ?? .modified
+  {
+    didSet {
+      UserDefaults.standard.set(sorting.rawValue, forKey: "sort")
+      sort()
+    }
+  }
+  @Published var reversed = UserDefaults.standard.bool(forKey: "reverse") {
+    didSet {
+      UserDefaults.standard.set(reversed, forKey: "reverse")
+      sort()
+    }
+  }
+  @Published var list = UserDefaults.standard.bool(forKey: "list") {
+    didSet { UserDefaults.standard.set(list, forKey: "list") }
+  }
+  @Published var inspector = false
+  @Published var panel: Panel?
+  @Published var pendingTrash: Book?
+  @Published var busy: String?
+  @Published var notice: String?
+  @Published var tagQuery = ""
+  private var keywords = [Int: String]()
+  private var ordered = [Book]()
+  private(set) var tags = [String]()
+  private(set) var formats = [String]()
+  private(set) var counts = [String: Int]()
+  private(set) var duplicateIDs = Set<Int>()
+  var current: Book? { visible.first { $0.id == selected } }
+  var libraryName: String {
+    snapshot.map { URL(fileURLWithPath: $0.path).lastPathComponent } ?? "Folio"
+  }
+  var working: Bool { busy != nil }
+  var recent: [String] { UserDefaults.standard.stringArray(forKey: "libraries") ?? [] }
+  let imports = [
+    "pdf", "epub", "mobi", "azw3", "azw", "txt", "docx", "rtf", "cbz", "cbr", "fb2", "lit", "html",
+    "md", "odt", "chm", "djvu",
+  ]
+
+  func load(_ path: String? = nil) {
+    var req: [String: Any] = ["op": "list"]
+    if let path = path ?? snapshot?.path ?? recent.first { req["path"] = path }
+    request(req, status: "Opening library…")
+  }
+  func change(_ op: String, _ details: [String: Any], status: String) {
+    guard let snapshot else { return }
+    var req = details
+    req["op"] = op
+    req["path"] = snapshot.path
+    req["libraryID"] = snapshot.libraryID
+    request(req, status: status)
+  }
+  private func request(_ req: [String: Any], status: String) {
+    guard !working else { return }
+    busy = status
+    Task {
+      defer { busy = nil }
+      do {
+        let input = try JSONSerialization.data(withJSONObject: req)
+        let data = try await Task.detached(priority: .userInitiated) { try Bridge.run(input) }.value
+        let changed = data.path != snapshot?.path
+        let first = snapshot == nil
+        let oldIDs = Set(ordered.map(\.id))
+        let prior = selected
+        snapshot = data
+        UserDefaults.standard.set(
+          Array(([data.path] + recent.filter { $0 != data.path }).prefix(6)), forKey: "libraries")
+        let allTags = data.books.flatMap(\.tags)
+        counts = Dictionary(grouping: allTags, by: { $0 }).mapValues(\.count)
+        tags = counts.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        formats = Set(data.books.flatMap { $0.files.keys }).sorted()
+        keywords = Dictionary(uniqueKeysWithValues: data.books.map { ($0.id, $0.keywords) })
+        let byTitle = Dictionary(grouping: data.books) {
+          $0.title.normalized.filter { $0.isLetter || $0.isNumber }
+        }
+        let byISBN = Dictionary(grouping: data.books) {
+          $0.isbn.filter { $0.isNumber || $0 == "X" }
+        }
+        duplicateIDs = Set(
+          [byTitle, byISBN].flatMap { dict in
+            dict.filter { !$0.key.isEmpty && $0.value.count > 1 }.values.flatMap { $0.map(\.id) }
+          })
+        if changed {
+          query = ""
+          scope = .all
+          tagQuery = ""
+        }
+        sort()
+        let added = data.books.first { !oldIDs.contains($0.id) }
+        if !changed, let added, ["add", "restore"].contains(req["op"] as? String ?? "") {
+          query = ""
+          scope = .all
+          selected = added.id
+        } else if let id = first ? UserDefaults.standard.object(forKey: "selected") as? Int : prior,
+          first || !changed, visible.contains(where: { $0.id == id })
+        {
+          selected = id
+        }
+        notice = data.message
+      } catch {
+        notice = error.localizedDescription
+      }
+    }
+  }
+  private func sort() {
+    ordered = (snapshot?.books ?? []).sorted(by: sorting.earlier)
+    if reversed { ordered.reverse() }
+    filter()
+  }
+  private func filter() {
+    let words = query.normalized.split(whereSeparator: \.isWhitespace).map(String.init)
+    let group = Set(snapshot?.groups[scope.name] ?? [])
+    visible = ordered.filter { book in
+      switch scope {
+      case .all: break
+      case .tag(let tag): if !book.tags.contains(tag) { return false }
+      case .group: if group.isDisjoint(with: book.tags) { return false }
+      case .format(let format): if book.files[format] == nil { return false }
+      case .duplicates: if !duplicateIDs.contains(book.id) { return false }
+      case .missingCover: if book.cover != nil { return false }
+      }
+      return words.allSatisfy { keywords[book.id]?.contains($0) == true }
+    }
+    if !visible.contains(where: { $0.id == selected }) { selected = visible.first?.id }
+  }
+  func clear() {
+    query = ""
+    scope = .all
+    tagQuery = ""
+  }
+  func chooseLibrary() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.prompt = "Open Library"
+    if panel.runModal() == .OK, let url = panel.url { load(url.path) }
+  }
+  func addBooks() {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = true
+    panel.allowedContentTypes = imports.compactMap { UTType(filenameExtension: $0) }
+    panel.prompt = "Add Books"
+    if panel.runModal() == .OK { add(panel.urls) }
+  }
+  func add(_ urls: [URL]) {
+    let paths = urls.filter { $0.isFileURL && imports.contains($0.pathExtension.lowercased()) }.map(
+      \.path)
+    guard !paths.isEmpty else {
+      notice = "Choose supported book files such as EPUB or PDF."
+      return
+    }
+    guard !working else { return }
+    change("add", ["paths": paths], status: "Adding books…")
+  }
+  func file(_ book: Book, _ format: String?) -> URL? {
+    guard let fmt = format ?? book.formats.first, let path = book.files[fmt] else {
+      notice = "This book has no file."
+      return nil
+    }
+    return URL(fileURLWithPath: path)
+  }
+  func open(_ book: Book, _ format: String? = nil) {
+    guard let url = file(book, format ?? book.preferredOpenFormat) else { return }
+    let workspace = NSWorkspace.shared
+    guard let viewer = workspace.urlForApplication(toOpen: url), viewer != Bundle.main.bundleURL,
+      !["app", "command", "workflow", "terminal", "sh", "scpt"].contains(
+        url.pathExtension.lowercased()),
+      !FileManager.default.isExecutableFile(atPath: url.path)
+        || imports.contains(url.pathExtension.lowercased())
+    else {
+      notice = "Choose a default viewer in Finder for .\(url.pathExtension) files."
+      return
+    }
+    workspace.open([url], withApplicationAt: viewer, configuration: .init()) { _, error in
+      if let error { Task { @MainActor in self.notice = error.localizedDescription } }
+    }
+  }
+  func reveal(_ book: Book) {
+    if let url = file(book, nil) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+  }
+  func export(_ book: Book, _ format: String? = nil) {
+    guard let source = file(book, format) else { return }
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = source.lastPathComponent
+    if let type = UTType(filenameExtension: source.pathExtension) {
+      panel.allowedContentTypes = [type]
+    }
+    guard panel.runModal() == .OK, let dest = panel.url else { return }
+    if let root = snapshot?.path, dest.resolvingSymlinksInPath().path.hasPrefix(root + "/") {
+      notice = "Save your copy outside the Calibre library."
+      return
+    }
+    Task {
+      do {
+        try await Task.detached {
+          let fm = FileManager.default
+          let tmp = dest.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+          try fm.copyItem(at: source, to: tmp)
+          defer { try? fm.removeItem(at: tmp) }
+          if fm.fileExists(atPath: dest.path) {
+            _ = try fm.replaceItemAt(dest, withItemAt: tmp)
+          } else {
+            try fm.moveItem(at: tmp, to: dest)
+          }
+        }.value
+      } catch { notice = error.localizedDescription }
+    }
+  }
+}
+
+// Use the State property wrapper with the standalone Command Line Tools.
+typealias ViewState<Value> = SwiftUI.State<Value>
