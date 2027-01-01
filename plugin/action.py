@@ -97,6 +97,7 @@ def hide_window_title(widget, hidden):
 
 # Calibre calls the Get Books action "Store" internally.
 HIDDEN_ACTIONS = {'Donate', 'Fetch News', 'Store'}
+HIDDEN_MENUS = {'Add Books', 'Edit Metadata', 'Convert Books', 'Save To Disk'}
 
 
 def compact_layout(actions):
@@ -115,7 +116,7 @@ def compact_layout(actions):
 class CompactAction(InterfaceAction):
     name = 'Compact Library Controls'
     action_spec = ('Toggle compact library controls', 'layout.png',
-                   'Show or hide extra search controls and the status bar', 'Ctrl+Alt+Shift+K')
+                   'Toggle the full menu bar, toolbar, search controls and status bar', 'Ctrl+Alt+Shift+K')
     dont_add_to = frozenset(('toolbar', 'toolbar-device', 'context-menu', 'menubar', 'menubar-device'))
 
     def genesis(self):
@@ -164,12 +165,28 @@ class CompactAction(InterfaceAction):
             bar.setStyleSheet(self.toolbar_styles[bar] + extra)
             bar.preferred_width = bar.sizeHint().width()
 
+    def update_menus(self):
+        manager = self.gui.bars_manager
+        # The last two layouts drive the native menus with and without a
+        # device. Filter only the runtime copies, never the saved preferences.
+        if self.compact:
+            self.full_layouts = manager.bar_actions
+            menus = tuple(tuple(name for name in layout if name not in HIDDEN_MENUS)
+                          for layout in self.full_layouts[-2:])
+            self.compact_layouts = self.full_layouts[:-2] + menus
+            manager.bar_actions = self.compact_layouts
+        elif manager.bar_actions is self.compact_layouts:
+            # Leave any new layout loaded from Preferences intact.
+            manager.bar_actions = self.full_layouts
+        manager.update_bars()
+
     def toggle(self, checked=False):
         if not hasattr(self, 'controls'):
             return
         self.compact = not self.compact
         hide_window_title(self.gui, self.compact)
         self.update_toolbars()
+        self.update_menus()
         for action in self.leading:
             if self.compact:
                 self.edit.removeAction(action)

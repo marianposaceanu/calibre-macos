@@ -4,7 +4,7 @@
 
 The preset uses your Mac’s system font, colors and accent. It builds **183 light and dark icon pairs** locally and keeps your toolbar actions in their existing order.
 
-> **Press ⌘⌥⇧K** to show the window title, status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
+> **Press ⌘⌥⇧K** to restore the full menus, toolbar, window title, status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
 
 ## Install
 
@@ -47,7 +47,9 @@ Run the command as your normal user. Save the backup path the installer prints, 
 
 The [Compact Library Controls plugin](plugin/action.py) hides the entire status bar and leaves one search field. Type a query and press **Return**. For advanced search, press **⌘⌥⇧K** or choose **Toggle compact library controls** from **All actions**.
 
-Compact mode hides **Donate**, **Fetch News** and **Get Books** from the main toolbar. Press **⌘⌥⇧K** to restore your original toolbar. The macOS menu bar stays unchanged.
+The default **macOS menu bar** keeps the Calibre app menu, the library switcher, **Preferences** and **Help**. You can still use **Add books**, **Edit metadata**, **Convert books** and **Save to disk** from the toolbar.
+
+The **toolbar** hides **Donate**, **Fetch News** and **Get Books**. Press **⌘⌥⇧K** to restore your original menus and toolbar. Your saved layouts stay intact.
 
 Compact mode groups 20-point system symbols into rounded controls. Toolbar separators define the groups. The **plus** adds books, the **tag** edits metadata and the **tray** saves books to disk. On split buttons, click the icon for the default action or the chevron for more options.
 
