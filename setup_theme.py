@@ -28,8 +28,11 @@ BUILTINS = ["authors", "languages", "series", "formats", "publisher",
 def build():
     """Package everything before changing the profile."""
     with ZipFile(WORK / "controls.zip", "w") as archive:
-        for name in ("action.py", "__init__.py", "plugin-import-name-compact_library_controls.txt"):
+        for name in ("action.py", "native.py", "__init__.py", "plugin-import-name-compact_library_controls.txt"):
             archive.write(Path("plugin") / name, name)
+        if all((WORK / name).is_file() for name in ("Toolbar.archive", "Toolbar.json")):
+            for name in ("Toolbar.archive", "Toolbar.json"):
+                archive.write(WORK / name, name)
     images = io.BytesIO()
     with ZipFile(images, "w") as archive:
         for image in sorted((WORK / "icons").rglob("*.png")):

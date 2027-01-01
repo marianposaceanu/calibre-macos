@@ -1,3 +1,6 @@
+import json
+import traceback
+
 from calibre.gui2.actions import InterfaceAction
 from qt.core import QApplication, QLineEdit, QResource, QSize, QTimer, Qt, QToolButton
 
@@ -121,6 +124,7 @@ class CompactAction(InterfaceAction):
 
     def genesis(self):
         self.compact = False
+        self.native = None
         self.qaction.triggered.connect(self.toggle)
 
     def initialization_complete(self):
@@ -151,6 +155,29 @@ class CompactAction(InterfaceAction):
         self.toolbar_sizes = {bar: bar.iconSize() for bar in g.bars_manager.main_bars}
         self.toolbar_styles = {bar: bar.styleSheet() for bar in g.bars_manager.main_bars}
         self.toggle()
+
+    def remove_native_toolbar(self):
+        if self.native is not None:
+            self.native.detach()
+            self.native = None
+
+    def shutting_down(self):
+        self.remove_native_toolbar()
+        return super().shutting_down()
+
+    def mount_native_toolbar(self):
+        manager = self.gui.bars_manager
+        resources = self.interface_action_base_plugin.load_resources(['Toolbar.json', 'Toolbar.archive'])
+        if 'Toolbar.archive' not in resources:
+            return
+        layout = json.loads(resources['Toolbar.json'])
+        names = layout['actions']
+        if names != compact_layout(manager.bar_actions[0]):
+            return
+        from calibre_plugins.compact_library_controls.native import NativeToolbar
+        actions = {name: self.gui.iactions[name].qaction for name in names if name}
+        self.native = NativeToolbar(manager.main_bars[0], layout['width'], layout['height'])
+        self.native.mount(resources['Toolbar.archive'], layout['controls'], actions)
 
     def update_toolbars(self):
         # Rebuild only the main toolbars. Hiding shared QActions would also
@@ -185,8 +212,15 @@ class CompactAction(InterfaceAction):
             return
         self.compact = not self.compact
         hide_window_title(self.gui, self.compact)
+        self.remove_native_toolbar()
         self.update_toolbars()
         self.update_menus()
+        if self.compact:
+            try:
+                self.mount_native_toolbar()
+            except Exception:
+                traceback.print_exc()
+                self.remove_native_toolbar()
         for action in self.leading:
             if self.compact:
                 self.edit.removeAction(action)

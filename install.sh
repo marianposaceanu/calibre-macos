@@ -37,5 +37,12 @@ export BUILD_DIR="$work"
 if [[ ${1:-} != --restore ]]; then
   echo 'Building Mac Symbols locally…'
   xcrun swift theme/render.swift "$work"
+  if [[ $(sw_vers -productVersion | cut -d. -f1) -ge 26 ]]; then
+    echo 'Building native AppKit controls…'
+    if ! xcrun swift native/Toolbar.swift "$work"; then
+      echo 'Native controls unavailable. Using the Qt toolbar.' >&2
+      rm -f "$work/Toolbar.archive" "$work/Toolbar.json"
+    fi
+  fi
 fi
 "$CALIBRE_BIN/calibre-debug" -e setup_theme.py -- "$@"
