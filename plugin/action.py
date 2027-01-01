@@ -45,6 +45,23 @@ def hide_window_title(widget, hidden):
         set_visibility(window, selector(b'setTitleVisibility:'), int(hidden))
 
 
+# Calibre calls the Get Books action "Store" internally.
+HIDDEN_ACTIONS = {'Donate', 'Fetch News', 'Store'}
+
+
+def compact_layout(actions):
+    result = []
+    for name in actions:
+        if name in HIDDEN_ACTIONS:
+            continue
+        if name is None and (not result or result[-1] is None):
+            continue
+        result.append(name)
+    if result and result[-1] is None:
+        result.pop()
+    return result
+
+
 class CompactAction(InterfaceAction):
     name = 'Compact Library Controls'
     action_spec = ('Toggle compact library controls', 'layout.png',
@@ -82,11 +99,21 @@ class CompactAction(InterfaceAction):
         self.flat_buttons = [(w, w.styleSheet()) for w in targets if isinstance(w, QToolButton)]
         self.toggle()
 
+    def update_toolbars(self):
+        # Rebuild only the main toolbars. Hiding shared QActions would also
+        # disable entries in other menus and their keyboard shortcuts.
+        manager = self.gui.bars_manager
+        for bar, actions in zip(manager.main_bars, manager.bar_actions):
+            if HIDDEN_ACTIONS.intersection(actions):
+                bar.init_bar(compact_layout(actions) if self.compact else actions)
+                bar.update_lm_actions()
+
     def toggle(self, checked=False):
         if not hasattr(self, 'controls'):
             return
         self.compact = not self.compact
         hide_window_title(self.gui, self.compact)
+        self.update_toolbars()
         for action in self.leading:
             if self.compact:
                 self.edit.removeAction(action)

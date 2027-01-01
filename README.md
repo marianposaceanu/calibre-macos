@@ -47,6 +47,8 @@ Run the command as your normal user. Save the backup path the installer prints, 
 
 The [Compact Library Controls plugin](plugin/action.py) hides the entire status bar and leaves one search field. Type a query and press **Return**. For advanced search, press **⌘⌥⇧K** or choose **Toggle compact library controls** from **All actions**.
 
+Compact mode hides **Donate**, **Fetch News** and **Get Books** from the main toolbar. Press **⌘⌥⇧K** to restore your original toolbar. The macOS menu bar stays unchanged.
+
 The toolbar uses small icons and flat buttons. The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
 
 ### Optional tag groups

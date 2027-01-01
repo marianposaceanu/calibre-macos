@@ -5,6 +5,6 @@ class CompactControls(InterfaceActionBase):
     description = 'Simplify the library search row and hide the status bar. Toggle in All actions or with Command-Option-Shift-K.'
     author = 'Local'
     supported_platforms = ['osx']
-    version = (1, 3, 0)
+    version = (1, 4, 0)
     minimum_calibre_version = (9, 21, 0)
     actual_plugin = 'calibre_plugins.compact_library_controls.action:CompactAction'
