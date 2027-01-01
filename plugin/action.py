@@ -1,5 +1,5 @@
 from calibre.gui2.actions import InterfaceAction
-from qt.core import QApplication, QLineEdit, QResource, QTimer, Qt, QToolButton
+from qt.core import QApplication, QLineEdit, QResource, QSize, QTimer, Qt, QToolButton
 
 # Scope button styling to the library window, leaving popup menus untouched.
 FLAT = """
@@ -38,6 +38,45 @@ def menu_style():
     icon = f':/icons/calibre-user-any-{mode}/images/mac-chevron.png'
     image = f'image: url({icon});' if QResource(icon).isValid() else ''
     return MENU.replace('CHEVRON', image)
+
+
+# Keep Calibre's own buttons and actions. Separators mark the boundaries
+# of each group, including in custom layouts and on the device toolbar.
+TOOLBAR = """
+QToolBar { spacing: 0px; padding: 4px 6px; border: none; }
+QToolBar::separator { width: 10px; background: transparent; }
+QToolButton {
+    background-color: rgba(255, 255, 255, OPACITY);
+    border-radius: 15px;
+    padding: 4px 8px;
+}
+QToolButton[joinLeft="true"] {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+QToolButton[joinRight="true"] {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+"""
+
+
+def style_toolbar(bar):
+    previous = None
+    for action in bar.actions():
+        button = bar.widgetForAction(action)
+        if action.isSeparator() or not isinstance(button, QToolButton):
+            previous = None
+            continue
+        button.setProperty('hasDropdown', action.menu() is not None)
+        button.setProperty('joinLeft', previous is not None)
+        button.setProperty('joinRight', False)
+        if previous is not None:
+            previous.setProperty('joinRight', True)
+        previous = button
+    opacity = '24' if QApplication.instance().is_dark_theme else '160'
+    dropdowns = menu_style().replace('QToolButton', 'QToolButton[hasDropdown="true"]')
+    return FLAT + TOOLBAR.replace('OPACITY', opacity) + dropdowns
 
 
 def hide_window_title(widget, hidden):
@@ -108,6 +147,7 @@ class CompactAction(InterfaceAction):
             for key in ('alter_tb', 'toggle_search_button', 'search_button')
         ] + [getattr(g, 'group_by_button', None), getattr(g, 'clear_vl', None)]
         self.flat_buttons = [(w, w.styleSheet()) for w in targets if isinstance(w, QToolButton)]
+        self.toolbar_sizes = {bar: bar.iconSize() for bar in g.bars_manager.main_bars}
         self.toolbar_styles = {bar: bar.styleSheet() for bar in g.bars_manager.main_bars}
         self.toggle()
 
@@ -119,14 +159,10 @@ class CompactAction(InterfaceAction):
             if HIDDEN_ACTIONS.intersection(actions):
                 bar.init_bar(compact_layout(actions) if self.compact else actions)
                 bar.update_lm_actions()
-            original = self.toolbar_styles[bar]
-            if self.compact:
-                for action in bar.actions():
-                    button = bar.widgetForAction(action)
-                    if isinstance(button, QToolButton):
-                        button.setProperty('hasDropdown', action.menu() is not None)
-                original += FLAT + menu_style().replace('QToolButton', 'QToolButton[hasDropdown="true"]')
-            bar.setStyleSheet(original)
+            bar.setIconSize(QSize(20, 20) if self.compact else self.toolbar_sizes[bar])
+            extra = style_toolbar(bar) if self.compact else ''
+            bar.setStyleSheet(self.toolbar_styles[bar] + extra)
+            bar.preferred_width = bar.sizeHint().width()
 
     def toggle(self, checked=False):
         if not hasattr(self, 'controls'):

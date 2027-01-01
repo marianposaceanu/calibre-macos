@@ -49,7 +49,9 @@ The [Compact Library Controls plugin](plugin/action.py) hides the entire status 
 
 Compact mode hides **Donate**, **Fetch News** and **Get Books** from the main toolbar. Press **⌘⌥⇧K** to restore your original toolbar. The macOS menu bar stays unchanged.
 
-The toolbar uses small icons and flat buttons. Split buttons and menus share a centered chevron. Click the icon for the default action or its chevron for more options. The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
+Compact mode groups 20-point system symbols into rounded controls. Toolbar separators define the groups. The **plus** adds books, the **tag** edits metadata and the **tray** saves books to disk. On split buttons, click the icon for the default action or the chevron for more options.
+
+The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
 
 ### Optional tag groups
 

@@ -1,12 +1,12 @@
-add_book plus.circle
-edit_input pencil.line text.document.badge.plus square.and.pencil
+add_book plus
+edit_input tag
 convert arrow.triangle.2.circlepath
 view book
 lt books.vertical
 donate heart
 news newspaper
 store bag
-save square.and.arrow.down
+save tray.and.arrow.down square.and.arrow.down
 connect_share square.and.arrow.up
 connect_share_on square.and.arrow.up.fill #blue
 remove_books trash
