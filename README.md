@@ -51,9 +51,23 @@ The default **macOS menu bar** keeps the Calibre app menu, the library switcher,
 
 The **toolbar** hides **Donate**, **Fetch News** and **Get Books**. Press **⌘⌥⇧K** to restore your original menus and toolbar. Your saved layouts stay intact.
 
-Compact mode groups 20-point system symbols into rounded controls. Toolbar separators define the groups. The **plus** adds books, the **tag** edits metadata and the **tray** saves books to disk. On split buttons, click the icon for the default action or the chevron for more options.
+The **plus** adds books, the **tag** edits metadata and the **tray** saves books to disk. On split buttons, click the icon for the default action or the chevron for more options.
 
 The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
+
+### Native Liquid Glass toolbar
+
+On macOS 26 or later with a matching SDK, the default library toolbar uses five groups of AppKit buttons with SF Symbols. On macOS 27 the glass also responds to interaction. The search field, menus and library grid still use Calibre’s Qt controls.
+
+```text
+Install   Swift + AppKit  -->  view archive  -->  local plugin ZIP
+Launch    Python plugin   -->  AppKit views inside the Qt window
+Click     Native button   -->  Calibre action or dropdown
+```
+
+[Swift](native/Toolbar.swift) builds the interface during installation. The [Python bridge](plugin/native.py) loads the bundled views and connects them to Calibre. This keeps the signed app intact. Rerun the installer on each Mac to build the controls locally.
+
+Calibre uses the compact Qt toolbar for custom layouts that differ from the preset, connected devices, narrow windows and systems where the native controls are unavailable. Press **⌘⌥⇧K** for the full Qt toolbar.
 
 ### Optional tag groups
 
@@ -105,4 +119,4 @@ Use the same profile and keep the original library in place. If you made several
 
 ## Test
 
-With Calibre closed, run `./tests/smoke.sh`. It creates a temporary profile and sample library, checks the light and dark icons, tests repeated installs and verifies restoration. It removes its temporary files on exit.
+With Calibre closed, run `./tests/smoke.sh`. It creates a temporary profile and sample library, checks the light and dark icons, tests repeated installs and verifies restoration. When the native toolbar is available, the test also checks all 17 buttons, including chevrons, against sample actions and verifies the narrow-window fallback. It removes its temporary files on exit.
