@@ -29,6 +29,22 @@ QToolButton::menu-indicator {
 }
 """
 
+def hide_window_title(widget, hidden):
+    # On macOS Qt's winId is an NSView. Hide only the visible NSWindow title,
+    # leaving the library name available to the Window menu and accessibility.
+    import ctypes as c
+    objc = c.CDLL('/usr/lib/libobjc.A.dylib')
+    ptr = c.c_void_p
+    selector = objc.sel_registerName
+    selector.argtypes = [c.c_char_p]
+    selector.restype = ptr
+    get_window = c.CFUNCTYPE(ptr, ptr, ptr)(('objc_msgSend', objc))
+    set_visibility = c.CFUNCTYPE(None, ptr, ptr, c.c_long)(('objc_msgSend', objc))
+    window = get_window(int(widget.winId()), selector(b'window'))
+    if window:
+        set_visibility(window, selector(b'setTitleVisibility:'), int(hidden))
+
+
 class CompactAction(InterfaceAction):
     name = 'Compact Library Controls'
     action_spec = ('Toggle compact library controls', 'layout.png',
@@ -70,6 +86,7 @@ class CompactAction(InterfaceAction):
         if not hasattr(self, 'controls'):
             return
         self.compact = not self.compact
+        hide_window_title(self.gui, self.compact)
         for action in self.leading:
             if self.compact:
                 self.edit.removeAction(action)

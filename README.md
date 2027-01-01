@@ -4,7 +4,7 @@
 
 The preset uses your Mac’s system font, colors and accent. It builds **182 light and dark icon pairs** locally and keeps your toolbar actions in their existing order.
 
-> **Press ⌘⌥⇧K** to show the status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
+> **Press ⌘⌥⇧K** to show the window title, status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
 
 ## Install
 
