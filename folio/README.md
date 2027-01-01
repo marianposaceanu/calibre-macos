@@ -1,12 +1,26 @@
 # Folio
 
+[Compare Folio and the Calibre plugin](../README.md)
+
 A native macOS 27 library browser and manager for an existing Calibre library. Folio uses SwiftUI, AppKit and the Python runtime in the installed copy of Calibre. It keeps book files, covers and metadata in the library you already use.
 
-## Run locally
+## Install
 
-Install Calibre in Applications, open your library once and quit Calibre. Build with the macOS 27 SDK and Swift Command Line Tools.
+Install Calibre in Applications and open your library once. You’ll need macOS 27 or later, the macOS 27 SDK and Swift. From the root of `calibre-macos`, run
 
 ```bash
+./install.sh --folio
+open "$HOME/Applications/Folio.app"
+```
+
+To update, quit Folio and rerun the installer. It builds and verifies the new app before moving the previous copy to a folder under `~/Backups`. To uninstall, quit Folio and move `~/Applications/Folio.app` to the Trash. Your Calibre library stays in place.
+
+### Build without installing
+
+From the repository root, run
+
+```bash
+cd folio
 ./scripts/build.sh
 open .build/Folio.app
 ```
@@ -50,4 +64,4 @@ Folio sends JSON over local pipes. It reads through Calibre’s read-only API an
 
 ## Test
 
-With Calibre closed, run `python3 Tests/bridge_test.py`. The test uses a temporary configuration folder and sample library. It exercises import, duplicate handling, metadata and covers, conversion, stale IDs, trash and restore.
+With Calibre closed, run `./tests/folio.sh` from the repository root. It installs Folio in a temporary home folder and checks the app signature, format selection and library operations. The [bridge test](Tests/bridge_test.py) uses a temporary Calibre profile and sample library to exercise import, duplicate handling, metadata and covers, conversion, stale IDs, trash and restore.
