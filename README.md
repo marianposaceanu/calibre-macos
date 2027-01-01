@@ -1,65 +1,102 @@
-# Calibre for macOS · appearance preset
+# Calibre for macOS
 
-Give Calibre a compact Mac toolbar, a quieter cover grid and a sidebar with distinct category symbols. The installer builds **182 light and dark icon pairs** on your Mac, applies a small set of preferences, and installs the included **Compact Library Controls** plugin.
+*A compact toolbar, a wider cover grid and optional tag groups for your library.*
+
+The preset uses your Mac’s system font, colors and accent. It builds **182 light and dark icon pairs** locally and keeps your toolbar actions in their existing order.
+
+> **Press ⌘⌥⇧K** to show the status bar, **Layout**, **Jobs** and the full search controls. Press it again to hide them. Calibre starts in compact mode each time you open it.
 
 ## Install
 
-Tested with Calibre 9.21.0 on macOS 27.3.1. You need Calibre 9.21 or later and Xcode or the Command Line Tools with Swift and AppKit. Run `xcode-select --install` if needed. The installer uses Calibre’s bundled Python.
+You’ll need **Calibre 9.21 or later** and **Xcode or the Command Line Tools** with Swift and AppKit. Run `xcode-select --install` if needed. The installer uses Calibre’s bundled Python.
 
-1. Open Calibre once to finish setup. If you want the tag groups, select the library to customize.
+*Tested with Calibre 9.21.0 on macOS 27.3.1.*
+
+1. Open Calibre once to finish setup. If you want groups, select the library you want to customize.
 2. Quit Calibre and stop any standalone Calibre content server.
-3. Run these commands in Terminal.
+3. Clone the repository with GitHub CLI or [download the ZIP](https://github.com/marianposaceanu/calibre-macos/archive/refs/heads/main.zip) and open the extracted folder in Terminal.
 
 ```bash
 gh repo clone marianposaceanu/calibre-macos
 cd calibre-macos
-./install.sh --with-groups
-open -a calibre
 ```
 
-You can also download the repository ZIP from GitHub and run the script from the extracted folder. Review the [installer](setup_theme.py) and [plugin](plugin/action.py) before running them. The plugin runs inside Calibre.
+### Choose one install command
 
-| Command | Effect |
-| --- | --- |
-| `./install.sh` | Apply the appearance and compact controls only. |
-| `./install.sh --with-groups` | Also set up the sidebar in the last active library. |
-| `./install.sh --library "$HOME/Calibre Library"` | Apply the appearance and set up groups in the specified library folder containing `metadata.db`. |
-| `./install.sh --restore "/path/to/backup"` | Restore the previous appearance and any library preferences saved in that backup. |
+```text
+Add tag groups?
+|
++-- No  --> ./install.sh
+|
++-- Yes --> Which library?
+            |
+            +-- Last opened --> ./install.sh --with-groups
+            |
+            +-- Specific    --> ./install.sh --library "$HOME/Calibre Library"
+```
 
-For a nonstandard app location, set `CALIBRE_APP` to the full path of `calibre.app`. Calibre’s `CALIBRE_CONFIG_DIRECTORY` is honored. Run as your normal user.
+For a specific library, use the folder containing `metadata.db`. Every option applies the appearance across your Calibre profile. Tag groups affect only the selected library.
 
-## What changes
+Run the command as your normal user. Save the backup path the installer prints, then reopen Calibre with `open -a calibre`.
 
-- **Toolbar and search** — Small icon-only controls, flat buttons, and a single search field. Press Return to search. Compact mode hides the entire status bar. Press **⌘⌥⇧K** to bring back Layout, Jobs, status messages and the full search controls. Press it again to return to compact mode.
-- **Library** — System font and colors, light and dark grid backgrounds, subtle cover shadows and a wide layout with the sidebar on the left. The column count adjusts with window size. Toolbar action order stays intact.
-- **Sidebar** — Eleven accent-colored symbols for Tags and the ten optional categories. The installer renders these using the current Mac accent color. Rerun it to refresh the accent.
-- **Optional groups** — Matching existing tags appear in expandable User Categories. The flat Tags list remains visible without alphabetical buckets. The preset hides the other built-in sidebar categories, including Authors and Formats. You can show them again from the Tag Browser.
+**Custom paths** · If Calibre is outside `/Applications`, set `CALIBRE_APP` to the full path of `calibre.app`. The installer respects `CALIBRE_CONFIG_DIRECTORY`.
 
-The appearance applies across the Calibre profile. The grouping options affect one library at a time. They merge existing category entries, skip absent tags and preserve book-tag assignments. Rerun with groups after adding new matching tags. These are static Calibre User Categories.
+## Browse your library
+
+### Compact controls
+
+The [Compact Library Controls plugin](plugin/action.py) hides the entire status bar and leaves one search field. Type a query and press **Return**. For advanced search, press **⌘⌥⇧K** or choose **Toggle compact library controls** from **All actions**.
+
+The toolbar uses small icons and flat buttons. The sidebar stays on the left. The grid adjusts the number of columns to the window width and uses subtle cover shadows on light and dark backgrounds.
+
+### Optional tag groups
+
+The [installer](setup_theme.py) matches existing tags to **10 expandable User Categories**. For example, a book tagged `linux` appears under both **Computer Systems** and **Infrastructure**. Its tags stay the same.
+
+**Tags per group** · The preset maps 100 distinct tags. Some belong to multiple groups. Each `#` represents one tag in [categories.json](categories.json).
+
+```text
+Programming               ########################## 26
+Software Engineering      #################### 20
+Data & AI                 ########## 10
+Humanities                ########## 10
+Computer Systems          ########## 10
+Infrastructure            ######### 9
+Design                    ###### 6
+Professional Development  ###### 6
+Publication Type          ###### 6
+Personal Interests        #### 4
+```
+
+- **Tags** stays visible as one list without letter headings. You can show hidden categories such as **Authors** and **Formats** again in the Tag Browser.
+- **Existing groups** keep their entries. The installer skips missing tags and creates a group only when it finds a match.
+- **New tags** need a refresh. Rerun the same grouping command to add them to the static User Categories.
 
 ## Customize
 
-- [settings.json](settings.json) controls the layout and appearance.
-- [categories.json](categories.json) maps 100 distinct tags to ten groups. The lists use space-separated tag names and match without regard to case. A tag can appear in several groups.
-- [theme/symbols.txt](theme/symbols.txt) and [theme/sidebar.txt](theme/sidebar.txt) map Calibre icon names to system symbols. The renderer tries symbol names from left to right. An optional final color token sets the tint. A missing symbol stops the build before installation.
+- [**Layout and appearance**](settings.json) · Adjust grid spacing, backgrounds, panel visibility and toolbar size.
+- [**Tag groups**](categories.json) · Edit the space-separated tag names in each group. Matching ignores case.
+- [**Toolbar icons**](theme/symbols.txt) and [**sidebar icons**](theme/sidebar.txt) · List system symbols in order of preference. An optional final color sets the tint. If no symbol matches, the build stops before installation.
 
-The repository contains source code and mappings. No personal Calibre database, books, covers, search history, generated symbol artwork or compiled plugin is included.
+Rerun the installer after editing the files or changing your Mac’s accent color. It renders 11 sidebar icons for **Tags** and the ten optional groups.
+
+The repository contains source code and mappings. Your books, covers, database, search history, generated icons and compiled plugin stay on your Mac.
 
 ## Restore
 
-Each install prints a private backup path under `macos-appearance-backups` in the active Calibre configuration directory. Keep that folder local. It can contain your category names, library path, previous icons and a previous copy of the plugin.
+**To disable compact mode on startup**, open Calibre’s plugin preferences and disable **Compact Library Controls**. The plugin runs inside Calibre and uses interface details that may change in future releases.
 
-Quit Calibre and the content server. Replace the example path with the folder printed during installation.
+**To undo an installation**, quit Calibre and stop its standalone server. Run the following commands from the repository folder, replacing the example path with the backup path printed during installation.
 
 ```bash
 ./install.sh --restore "$HOME/Library/Preferences/calibre/macos-appearance-backups/before-EXAMPLE"
 open -a calibre
 ```
 
-Restore from the same profile with the original library still in place. Restoring resets the affected preferences, including subsequent edits to those category lists. For several installs, restore the backups in reverse order. The backups cover the affected settings and assets only. Keep a separate backup of your books.
+Use the same profile and keep the original library in place. If you made several installs, restore the newest backup first and work backward. Restoring replaces the affected settings, including later edits to the saved category lists.
 
-To disable only the compact controls, search for **Compact Library Controls** in Calibre’s plugin preferences. The plugin uses Calibre UI internals that may change in a future release.
+> **Keep backups private.** The `macos-appearance-backups` folder in your Calibre configuration directory can contain library paths, category names, previous icons and a copy of the previous plugin. Back up your books separately.
 
 ## Test
 
-With Calibre closed, run `./tests/smoke.sh`. It creates a temporary profile and sample library, checks the light and dark icon resources, tests repeated installs and verifies restoration. The test removes its temporary files on exit.
+With Calibre closed, run `./tests/smoke.sh`. It creates a temporary profile and sample library, checks the light and dark icons, tests repeated installs and verifies restoration. It removes its temporary files on exit.
