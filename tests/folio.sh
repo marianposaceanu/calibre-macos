@@ -34,5 +34,20 @@ cmp folio/Resources/bridge.py "$app/Contents/Resources/bridge.py"
 cd folio
 xcrun swiftc Sources/Library.swift Tests/Opening.swift -o "$sandbox/opening"
 "$sandbox/opening"
+# Exercise the real Swift launcher with a probe in the test executable's bundle.
+cat > "$sandbox/bridge.py" <<'PYTHON'
+from calibre.constants import DEBUG
+import json
+print('\nFOLIO:' + json.dumps(dict(path='', libraryID='', books=[], groups={}, trash=[],
+                                message='debug' if DEBUG else 'normal')))
+PYTHON
+cat > "$sandbox/main.swift" <<'SWIFT'
+import Foundation
+let snapshot = try Bridge.run(Data("{}".utf8))
+precondition(snapshot.message == "normal", "Calibre debug mode is enabled")
+print("Swift launched Calibre with DEBUG disabled.")
+SWIFT
+xcrun swiftc Sources/Library.swift "$sandbox/main.swift" -o "$sandbox/launcher"
+"$sandbox/launcher"
 python3 Tests/bridge_test.py
 echo 'Folio smoke test passed.'

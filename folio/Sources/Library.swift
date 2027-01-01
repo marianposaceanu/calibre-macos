@@ -68,7 +68,7 @@ enum Bridge {
     let stdin = Pipe()
     let stdout = Pipe()
     task.executableURL = program
-    task.arguments = ["-e", script]
+    task.arguments = ["--run-without-debug", "-e", script]
     task.standardInput = stdin
     task.standardOutput = stdout
     task.standardError = stdout

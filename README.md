@@ -83,7 +83,7 @@ Folio keeps a snapshot of your library in memory. Searching and sorting happen i
 +-----------------------------+
 ```
 
-When you refresh the library or make a change, [Folio](folio/Sources/Library.swift) starts `calibre-debug` to run its [Python bridge](folio/Resources/bridge.py). The two processes exchange JSON through local pipes. The bridge opens the library read-only for a refresh and acquires Calibre’s database lock before writing.
+When you refresh the library or make a change, [Folio](folio/Sources/Library.swift) runs its [Python bridge](folio/Resources/bridge.py) with `calibre-debug --run-without-debug -e bridge.py`. The two processes exchange JSON through local pipes. The bridge opens the library read-only for a refresh and acquires Calibre’s database lock before writing.
 
 For example, when you rename a tag, the bridge updates the books and their tag groups through Calibre’s API. It returns a fresh snapshot so the sidebar and book list reflect the change.
 

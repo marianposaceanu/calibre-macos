@@ -7,12 +7,13 @@ import subprocess
 import tempfile
 
 bin_dir = Path(os.getenv('CALIBRE_APP', '/Applications/calibre.app')) / 'Contents/MacOS'
+runner = [bin_dir / 'calibre-debug', '--run-without-debug']
 bridge = Path(__file__).resolve().parents[1] / 'Resources/bridge.py'
 
 
 def call(op, failure=False, **payload):
     request = dict(payload, op=op, path=str(library), libraryID=library_id)
-    result = subprocess.run([bin_dir / 'calibre-debug', '-e', bridge], input=json.dumps(request),
+    result = subprocess.run([*runner, '-e', bridge], input=json.dumps(request),
                             text=True, capture_output=True, check=True)
     data = json.loads(result.stdout.split('FOLIO:')[-1])
     assert failure == ('error' in data), data.get('error', 'Unexpected success')
@@ -51,7 +52,7 @@ with tempfile.TemporaryDirectory() as work:
     assert set(book['files']) == {'TXT'}
     assert book['isbn'] == '1234567890' and book['index'] == 2
     assert book['publisher'] == 'Example' and book['series'] == 'Volumes'
-    subprocess.run([bin_dir / 'calibre-debug', '-c', """
+    subprocess.run([*runner, '-c', """
 from calibre.library import db
 import sys
 library = db(sys.argv[-1])

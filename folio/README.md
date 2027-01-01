@@ -61,7 +61,7 @@ SwiftUI window
                                          +-- ebook-convert
 ```
 
-Folio sends JSON over local pipes. It reads through Calibre’s read-only API and uses Calibre’s operations for writes. There is no separate book database or network listener. Device sync, embedded readers and Calibre GUI plugins are outside this app.
+Folio runs `calibre-debug --run-without-debug -e bridge.py` once per library request. This uses Calibre’s bundled Python with debug mode disabled. Folio sends JSON over local pipes. It reads through Calibre’s read-only API and uses Calibre’s operations for writes. There is no separate book database or network listener. Device sync, embedded readers and Calibre GUI plugins are outside this app.
 
 ## Test
 
