@@ -56,13 +56,19 @@ SwiftUI window
     +-- search, sorting and filters --> in-memory index
     +-- thumbnails -----------------> ImageIO and NSCache
     +-- open -----------------------> macOS default application
-    +-- library operations ---------> calibre-debug subprocess
+    +-- library operations ---------> persistent Calibre worker
                                          +-- database API
                                          +-- ebook-convert
 ```
 
-Folio runs `calibre-debug --run-without-debug -e bridge.py` once per library request. This uses Calibre’s bundled Python with debug mode disabled. Folio sends JSON over local pipes. It reads through Calibre’s read-only API and uses Calibre’s operations for writes. There is no separate book database or network listener. Device sync, embedded readers and Calibre GUI plugins are outside this app.
+Folio starts `calibre-debug --run-without-debug -e bridge.py` on the first library request. The worker keeps Calibre’s Python runtime loaded and handles one request at a time over local pipes. It exits when Folio closes the pipe. There is no separate book database or network listener.
+
+Each refresh opens the library read-only and discards its temporary catalog copy after reading. Each write acquires Calibre’s database lock, makes changes through the Calibre API, closes the library and releases the lock before replying. The worker holds no library lock between requests.
+
+If the worker disconnects during a refresh, Folio starts a new worker and retries once. It never automatically repeats a write because the original edit may already have succeeded. Press **⌘R** to check the library before trying again.
+
+Device sync, embedded readers and Calibre GUI plugins are outside this app.
 
 ## Test
 
-With Calibre closed, run `./tests/folio.sh` from the repository root. It installs Folio in a temporary home folder and checks the app signature, format selection and library operations. The [bridge test](Tests/bridge_test.py) uses a temporary Calibre profile and sample library to exercise import, duplicate handling, metadata and covers, conversion, stale IDs, trash and restore.
+With Calibre closed, run `./tests/folio.sh` from the repository root. It installs Folio in a temporary home folder and checks the app signature, format selection, worker reuse, crash recovery and library operations. The [bridge test](Tests/bridge_test.py) uses a temporary Calibre profile and sample library to exercise import, duplicate handling, metadata and covers, conversion, stale IDs, trash and restore.

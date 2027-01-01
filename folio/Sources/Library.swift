@@ -1,3 +1,4 @@
+import Darwin
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -47,7 +48,7 @@ struct Snapshot: Decodable {
   let message: String?
 }
 
-enum Bridge {
+final class Bridge: @unchecked Sendable {
   struct Failure: LocalizedError {
     var errorDescription: String?
     init(_ text: String) { errorDescription = text }
@@ -58,40 +59,85 @@ enum Bridge {
       ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "net.kovidgoyal.calibre")?.path
       ?? "/Applications/calibre.app"
   }
-  static func run(_ input: Data) throws -> Snapshot {
-    let program = URL(fileURLWithPath: appPath).appendingPathComponent(
-      "Contents/MacOS/calibre-debug")
-    guard FileManager.default.isExecutableFile(atPath: program.path),
-      let script = Bundle.main.path(forResource: "bridge", ofType: "py")
-    else { throw Failure("Install Calibre in Applications, then reopen Folio.") }
-    let task = Process()
-    let stdin = Pipe()
-    let stdout = Pipe()
-    task.executableURL = program
-    task.arguments = ["--run-without-debug", "-e", script]
-    task.standardInput = stdin
-    task.standardOutput = stdout
-    task.standardError = stdout
-    try task.run()
-    let writer = stdin.fileHandleForWriting
-    DispatchQueue.global().async {
-      try? writer.write(contentsOf: input)
-      try? writer.close()
+
+  // The serial queue owns the worker and keeps blocking pipe I/O off the main actor.
+  private let queue = DispatchQueue(label: "Folio.Calibre", qos: .userInitiated)
+  private var worker: Worker?
+
+  func run(_ input: Data, isRead: Bool) async throws -> Snapshot {
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async {
+        continuation.resume(with: Result { try self.request(input, retryRead: isRead) })
+      }
     }
-    let output = stdout.fileHandleForReading.readDataToEndOfFile()
-    task.waitUntilExit()
-    guard task.terminationStatus == 0,
-      let marker = output.range(of: Data("\nFOLIO:".utf8), options: .backwards)
-    else {
-      throw Failure(
-        "Calibre could not finish this request. "
-          + String(decoding: output.suffix(450), as: UTF8.self))
+  }
+
+  private func request(_ input: Data, retryRead: Bool) throws -> Snapshot {
+    if worker?.process.isRunning != true { worker = try Worker() }
+    guard let worker else { throw Failure("Could not start Calibre.") }
+    do {
+      let bytes = try worker.exchange(input)
+      if let problem = try? JSONDecoder().decode([String: String].self, from: bytes)["error"] {
+        throw Failure(problem)
+      }
+      return try JSONDecoder().decode(Snapshot.self, from: bytes)
+    } catch let error as Failure {
+      // A valid error reply (such as a locked library) leaves the worker usable.
+      throw error
+    } catch {
+      self.worker = nil
+      if retryRead { return try request(input, retryRead: false) }
+      // A write may have succeeded before the reply was interrupted.
+      throw Failure("Lost contact with Calibre. Refresh the library before trying again.")
     }
-    let bytes = output[marker.upperBound...].prefix(while: { $0 != 10 })
-    if let problem = try? JSONDecoder().decode([String: String].self, from: bytes)["error"] {
-      throw Failure(problem)
+  }
+
+  private final class Worker {
+    let process = Process()
+    private let input = Pipe()
+    private let output = Pipe()
+
+    init() throws {
+      let program = URL(fileURLWithPath: Bridge.appPath).appendingPathComponent(
+        "Contents/MacOS/calibre-debug")
+      guard FileManager.default.isExecutableFile(atPath: program.path),
+        let script = Bundle.main.path(forResource: "bridge", ofType: "py")
+      else { throw Failure("Install Calibre in Applications, then reopen Folio.") }
+      process.executableURL = program
+      process.arguments = ["--run-without-debug", "-e", script]
+      process.standardInput = input
+      process.standardOutput = output
+      // An unexpected worker exit must produce a write error, not terminate Folio.
+      guard fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1) != -1
+      else { throw Failure("Could not configure the Calibre pipe.") }
+      try process.run()
     }
-    return try JSONDecoder().decode(Snapshot.self, from: bytes)
+
+    deinit {
+      try? input.fileHandleForWriting.close()
+      try? output.fileHandleForReading.close()
+    }
+
+    func exchange(_ inputData: Data) throws -> Data {
+      var line = inputData
+      line.append(10)
+      try input.fileHandleForWriting.write(contentsOf: line)
+      var response = Data()
+      let prefix = Data("FOLIO:".utf8)
+      // FileHandle.read(upToCount:) can wait for a full buffer on macOS pipes.
+      let fd = output.fileHandleForReading.fileDescriptor
+      var buffer = [UInt8](repeating: 0, count: 65536)
+      while true {
+        let count = Darwin.read(fd, &buffer, buffer.count)
+        if count < 0 && errno == EINTR { continue }
+        guard count > 0 else { throw CocoaError(.fileReadUnknown) }
+        response.append(contentsOf: buffer.prefix(count))
+        // One request in flight. A snapshot can span many pipe buffers.
+        guard response.last == 10 else { continue }
+        guard response.starts(with: prefix) else { throw CocoaError(.fileReadCorruptFile) }
+        return response.dropFirst(prefix.count).dropLast()
+      }
+    }
   }
 }
 
@@ -177,6 +223,7 @@ enum Panel: Identifiable {
   @Published var busy: String?
   @Published var notice: String?
   @Published var tagQuery = ""
+  private let bridge = Bridge()
   private var keywords = [Int: String]()
   private var ordered = [Book]()
   private(set) var tags = [String]()
@@ -219,7 +266,7 @@ enum Panel: Identifiable {
       defer { busy = nil }
       do {
         let input = try JSONSerialization.data(withJSONObject: req)
-        let data = try await Task.detached(priority: .userInitiated) { try Bridge.run(input) }.value
+        let data = try await bridge.run(input, isRead: req["op"] as? String == "list")
         let changed = data.path != snapshot?.path
         let first = snapshot == nil
         let oldIDs = Set(ordered.map(\.id))

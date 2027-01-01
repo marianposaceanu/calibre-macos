@@ -1,5 +1,6 @@
 """Integration test using an isolated Calibre profile and a temporary library."""
 import base64
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -13,9 +14,11 @@ bridge = Path(__file__).resolve().parents[1] / 'Resources/bridge.py'
 
 def call(op, failure=False, **payload):
     request = dict(payload, op=op, path=str(library), libraryID=library_id)
-    result = subprocess.run([*runner, '-e', bridge], input=json.dumps(request),
-                            text=True, capture_output=True, check=True)
-    data = json.loads(result.stdout.split('FOLIO:')[-1])
+    worker.stdin.write(json.dumps(request) + '\n')
+    worker.stdin.flush()
+    line = worker.stdout.readline()
+    assert line.startswith('FOLIO:'), line[:100]
+    data = json.loads(line[6:])
     assert failure == ('error' in data), data.get('error', 'Unexpected success')
     return data
 
@@ -24,13 +27,18 @@ def ref(book):
     return {k: book[k] for k in ('id', 'uuid', 'modified')}
 
 
-with tempfile.TemporaryDirectory() as work:
+with tempfile.TemporaryDirectory() as work, ExitStack() as stack:
     library = Path(work) / 'Library'
     library.mkdir()
     profile = Path(work) / 'Profile'
     profile.mkdir()
     os.environ['CALIBRE_CONFIG_DIRECTORY'] = str(profile)
     subprocess.run([bin_dir / 'calibredb', 'add', '--with-library', library, '--empty', '--title', 'Empty', '--tags', 'fiction,other'], check=True)
+    scratch = Path(work) / 'Calibre temporary files'
+    scratch.mkdir()
+    os.environ['CALIBRE_TEMP_DIR'] = str(scratch)
+    worker = stack.enter_context(subprocess.Popen(
+        [*runner, '-e', bridge], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
     library_id = ''
     first = call('list')
     library_id = first['libraryID']
@@ -86,4 +94,21 @@ library.close()
     restored = call('restore', id=book['id'])
     assert len(restored['books']) == 2 and not restored['trash']
     assert source.is_file()
+    # Read through the same worker while a separate Calibre process holds the write lock.
+    # This also proves the preceding restore released it.
+    with subprocess.Popen([*runner, '-c', """
+from calibre.utils.lock import singleinstance
+import sys
+if not singleinstance('db'):
+    raise RuntimeError('Worker retained the write lock')
+print('ready', flush=True)
+sys.stdin.readline()
+"""], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
+        assert holder.stdout.readline().strip() == 'ready'
+        assert len(call('list')['books']) == 2
+        assert 'Quit Calibre' in call('restore', id=-1, failure=True)['error']
+    assert not list(scratch.rglob('*_metadata_ro.db')), 'Temporary catalog copies accumulated'
+    worker.stdin.close()
+    assert worker.wait(timeout=10) == 0
+    print('Worker reuse, lock release, contention and clean shutdown passed.')
     print('Import, duplicate detection, metadata, conversion, stale IDs, trash and restore passed.')

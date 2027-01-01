@@ -1,4 +1,5 @@
-"""One JSON request per process, executed by the installed calibre-debug."""
+"""Serve one JSON line at a time until Folio closes the input pipe."""
+from contextlib import ExitStack
 from datetime import timezone
 import json
 import os
@@ -9,8 +10,9 @@ import tempfile
 import unicodedata
 
 from calibre.library import db
+from calibre.ptempfile import base_dir, override_base_dir
 from calibre.utils.config import prefs
-from calibre.utils.lock import singleinstance
+from calibre.utils.lock import create_single_instance_mutex
 
 
 def key(text):
@@ -156,7 +158,8 @@ def convert(api, i, data):
     with tempfile.TemporaryDirectory() as work:
         dest = str(Path(work) / ('converted.' + fmt.lower()))
         command = Path(sys.executable).with_name('ebook-convert')
-        result = subprocess.run([str(command), source, dest], stdout=subprocess.PIPE,
+        result = subprocess.run([str(command), source, dest], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, timeout=600)
         if result.returncode or not Path(dest).is_file():
             raise ValueError('Conversion failed. ' + result.stdout.decode(errors='replace')[-600:])
@@ -170,10 +173,19 @@ def handle(req):
     if not (root / 'metadata.db').is_file():
         raise ValueError('Choose a Calibre library folder containing metadata.db.')
     write = op != 'list'
-    if write and not singleinstance('db'):
-        raise ValueError('Quit Calibre and its content server before making changes. You can keep browsing in Folio.')
-    library = db(str(root), read_only=not write)
-    try:
+    with ExitStack() as stack:
+        if write:
+            # singleinstance() would keep this mutex until the worker exits.
+            release = create_single_instance_mutex('db')
+            if release is None:
+                raise ValueError('Quit Calibre and its content server before making changes. You can keep browsing in Folio.')
+            stack.callback(release)
+        else:
+            # Calibre normally keeps its read-only catalog copy until process exit.
+            scratch = stack.enter_context(tempfile.TemporaryDirectory(dir=base_dir()))
+            stack.enter_context(override_base_dir(scratch))
+        library = db(str(root), read_only=not write)
+        stack.callback(library.close)
         api = library.new_api
         if not write:
             return snapshot(api, root)
@@ -202,13 +214,22 @@ def handle(req):
         if op != 'trash':
             api.dump_metadata(changed if op in ('add', 'renameTag') else [req['id']])
         return dict(snapshot(api, root), message=message)
-    finally:
-        library.close()
+
+
+def reply(line):
+    try:
+        return json.dumps(handle(json.loads(line)), ensure_ascii=False).encode('utf-8')
+    except Exception as exc:
+        return json.dumps({'error': str(exc) or type(exc).__name__}).encode('utf-8')
 
 
 if __name__ == '__main__':
-    try:
-        response = handle(json.load(sys.stdin))
-    except Exception as exc:
-        response = {'error': str(exc) or type(exc).__name__}
-    print('\nFOLIO:' + json.dumps(response, ensure_ascii=False))
+    # Reserve the original stdout pipe for replies. Calibre and plugins can print diagnostics.
+    with os.fdopen(os.dup(sys.stdout.fileno()), 'wb') as replies:
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+        for line in sys.stdin.buffer:
+            try:
+                replies.write(b'FOLIO:' + reply(line) + b'\n')
+                replies.flush()
+            except BrokenPipeError:
+                break
